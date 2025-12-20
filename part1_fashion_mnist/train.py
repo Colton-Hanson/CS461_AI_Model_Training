@@ -67,7 +67,7 @@ class Trainer:
 
         # Learning rate scheduler (reduce on plateau)
         self.scheduler = optim.lr_scheduler.ReduceLROnPlateau(
-            self.optimizer, mode='min', factor=0.5, patience=3, verbose=True
+            self.optimizer, mode='min', factor=0.5, patience=3
         )
 
         # Training history
