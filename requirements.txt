@@ -1,0 +1,26 @@
+# Core Deep Learning
+torch>=2.0.0
+torchvision>=0.15.0
+numpy>=1.24.0
+
+# Reinforcement Learning
+gymnasium>=0.29.0
+gymnasium[box2d]
+
+# Visualization
+matplotlib>=3.7.0
+seaborn>=0.12.0
+pillow>=9.5.0
+
+# GUI (Optional - for extra credit)
+tk
+
+# Utilities
+tqdm>=4.65.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+
+# Video recording for RL
+moviepy>=1.0.3
+imageio>=2.31.0
+imageio-ffmpeg>=0.4.9
