@@ -169,11 +169,12 @@ class LunarLanderTrainer:
         """Save training results."""
         os.makedirs('../results/part2', exist_ok=True)
 
+        # Convert NumPy types to Python native types for JSON serialization
         results = {
-            'episode_rewards': self.episode_rewards,
-            'episode_lengths': self.episode_lengths,
-            'training_losses': self.training_losses,
-            'moving_avg_rewards': self.moving_avg_rewards,
+            'episode_rewards': [float(x) for x in self.episode_rewards],
+            'episode_lengths': [int(x) for x in self.episode_lengths],
+            'training_losses': [float(x) for x in self.training_losses],
+            'moving_avg_rewards': [float(x) for x in self.moving_avg_rewards],
             'config': {
                 'num_episodes': self.num_episodes,
                 'max_steps': self.max_steps_per_episode,
