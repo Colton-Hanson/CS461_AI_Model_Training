@@ -1,7 +1,8 @@
 # CS461 Final Project Report
 ## Neural Networks & Reinforcement Learning
 
-**Course:** CS461 - Machine Learning
+**Name:** Cole Hanson
+**Course:** CS461
 **Date:** December 2025
 
 ---
