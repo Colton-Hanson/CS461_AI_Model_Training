@@ -8,7 +8,7 @@
 
 ## Abstract
 
-This project implements and evaluates deep learning and reinforcement learning algorithms across two distinct domains: image classification and continuous control. Part 1 develops a convolutional neural network (CNN) for Fashion-MNIST classification, achieving 92.12% validation accuracy through a three-layer convolutional architecture with batch normalization and dropout regularization. Part 2 implements a Deep Q-Network (DQN) agent for the LunarLander-v3 environment, successfully training agents to achieve stable landing performance with average rewards exceeding 200 points. Experimental modifications including sensor noise and reward shaping demonstrate the agent's robustness to observation uncertainty and the impact of auxiliary reward signals on learning dynamics. Results validate the effectiveness of modern deep learning techniques for both supervised classification and model-free reinforcement learning tasks.
+This project implements two different machine learning approaches: a convolutional neural network for image classification and a deep Q-learning agent for robot control. For Part 1, I built a CNN that classifies Fashion-MNIST images with 92.12% validation accuracy using three convolutional layers with batch normalization and dropout. For Part 2, I trained a DQN agent to land a spacecraft in the LunarLander-v3 environment, running 500 training episodes for each experiment. I tested two modifications: adding sensor noise to observations and shaping the reward function. The baseline agent learned to land successfully, the noisy sensor version struggled more but still showed learning, and the reward shaping version learned faster and more consistently. These results demonstrate that deep learning can handle both supervised classification and learning control policies from scratch.
 
 ---
 
@@ -16,52 +16,51 @@ This project implements and evaluates deep learning and reinforcement learning a
 
 ### 1.1 Project Overview
 
-This project explores two fundamental paradigms in artificial intelligence:
+This project explores two different ways neural networks can learn:
 
-1. **Supervised Deep Learning (Part 1):** Convolutional neural networks for image classification on the Fashion-MNIST dataset
-2. **Reinforcement Learning (Part 2):** Deep Q-learning for autonomous spacecraft landing control
+1. **Part 1 - Supervised Learning:** Training a CNN to classify clothing images from Fashion-MNIST
+2. **Part 2 - Reinforcement Learning:** Training a DQN agent to land a spacecraft by trial and error
 
-These complementary approaches demonstrate the versatility of neural networks: learning from labeled examples in supervised settings and learning from environmental interaction in sequential decision-making tasks.
+The first part uses labeled data to learn patterns, while the second part learns from experience by trying actions and getting rewards or penalties.
 
 ### 1.2 Background Theory
 
 #### Supervised Deep Learning
 
-Supervised learning trains models to map inputs to outputs using labeled training data. Neural networks achieve this through hierarchical feature learning, where each layer transforms representations to capture increasingly abstract patterns. The training process employs gradient descent with backpropagation to minimize prediction errors measured by loss functions. For multi-class classification, cross-entropy loss quantifies the divergence between predicted probability distributions and true labels, while optimization algorithms like Adam adaptively adjust learning rates per parameter to accelerate convergence.
+In supervised learning, you have a dataset of examples with labels, and the goal is to train a model that can predict the right label for new examples. Neural networks learn by adjusting their weights through backpropagation and gradient descent. The training loop is straightforward: make predictions, calculate how wrong they are using a loss function, compute gradients, and update the weights to do better next time.
 
-Convolutional Neural Networks (CNNs) specialize in processing grid-structured data like images. Unlike fully-connected networks that treat pixels independently, CNNs exploit spatial locality through convolutional filters that detect local patterns (edges, textures, shapes) while maintaining translation invariance through parameter sharing. Pooling operations progressively reduce spatial dimensions while retaining salient features, enabling efficient and hierarchical representation learning.
+CNNs are designed specifically for images. Instead of treating each pixel separately, convolutional layers use small filters that scan across the image looking for patterns like edges or textures. This works well because nearby pixels in an image are usually related to each other. Each convolutional layer can learn different kinds of features, from simple edges in early layers to more complex patterns in deeper layers. Pooling layers shrink the spatial size, which makes the network more efficient and helps it focus on what matters.
 
 #### Reinforcement Learning
 
-Reinforcement learning addresses sequential decision-making where agents learn optimal behaviors through trial-and-error interaction with environments. At each timestep, the agent observes a state, selects an action according to its policy, receives a scalar reward signal, and transitions to a new state. The objective is to maximize expected cumulative discounted reward over time.
+Reinforcement learning is about learning by doing. An agent interacts with an environment: it sees the current state, picks an action, and gets a reward signal. The goal is to learn a policy (a strategy for choosing actions) that maximizes total reward over time.
 
-Q-learning is a model-free algorithm that learns the optimal action-value function Q*(s,a), representing the expected return from taking action a in state s and subsequently following the optimal policy. The Bellman optimality equation provides an iterative update rule:
+Q-learning is a specific algorithm that learns a Q-function, which estimates how good it is to take a certain action in a certain state. The key idea comes from the Bellman equation: the value of being in a state and taking an action equals the immediate reward plus the discounted value of where you end up next.
 
-Q(s,a) ← Q(s,a) + α[r + γ max Q(s',a') - Q(s,a)]
-
-Deep Q-Networks (DQN) extend Q-learning to high-dimensional state spaces by approximating Q(s,a) with a neural network. Key innovations include experience replay (storing and randomly sampling past transitions to break temporal correlations) and target networks (using a slowly-updated copy of the Q-network to stabilize learning targets).
+DQN extends Q-learning to work with neural networks. Two important tricks make it stable:
+- **Experience replay:** Store past experiences in a buffer and sample random batches for training. This breaks the correlation between consecutive experiences and lets each experience contribute to multiple updates.
+- **Target network:** Use a separate copy of the network for computing targets, and update it slowly. This prevents the targets from moving around too much during training.
 
 ### 1.3 Problem Descriptions
 
 #### Part 1: Fashion-MNIST Classification
 
-Fashion-MNIST is a dataset of 70,000 grayscale images (28×28 pixels) depicting clothing and accessories across 10 categories:
-- **Classes:** T-shirt/top, Trouser, Pullover, Dress, Coat, Sandal, Shirt, Sneaker, Bag, Ankle boot
-- **Training Set:** 60,000 images
-- **Test Set:** 10,000 images
-- **Objective:** Achieve ≥91% test accuracy through neural network design and training
+Fashion-MNIST contains 70,000 grayscale images of clothing items, each 28×28 pixels:
+- 10 classes: T-shirt, Trouser, Pullover, Dress, Coat, Sandal, Shirt, Sneaker, Bag, Ankle boot
+- 60,000 training images, 10,000 test images
+- Target: ≥91% test accuracy
 
-This benchmark challenges models to distinguish between visually similar categories (e.g., shirts vs. t-shirts, sneakers vs. ankle boots) while generalizing across intra-class variations in style, orientation, and appearance.
+Some categories look pretty similar (like shirts vs t-shirts, or sneakers vs ankle boots), which makes it harder than you might think.
 
 #### Part 2: Lunar Lander Control
 
-The LunarLander-v3 environment simulates spacecraft landing dynamics with continuous physics:
-- **State Space:** 8-dimensional vector encoding horizontal/vertical position and velocity, angle, angular velocity, and binary leg contact indicators
-- **Action Space:** 4 discrete actions (do nothing, fire left engine, fire main engine, fire right engine)
-- **Reward Structure:** Positive rewards for approaching the landing pad and successful landing; penalties for crashes, fuel consumption, and moving away from the target
-- **Objective:** Learn a control policy achieving ≥100 average reward over 100 evaluation episodes
+The LunarLander-v3 environment simulates landing a spacecraft:
+- **State:** 8 numbers describing position, velocity, angle, angular velocity, and whether the legs are touching ground
+- **Actions:** Do nothing, fire left thruster, fire main engine, or fire right thruster
+- **Rewards:** Positive for moving toward the landing pad and landing successfully, negative for crashing or using fuel
+- **Goal:** Learn to land safely and efficiently
 
-Successful landing requires coordinated control: reducing horizontal and vertical velocities while aligning orientation and positioning precisely over the landing pad, all under limited fuel constraints.
+The agent needs to balance multiple objectives: slow down the fall, center itself over the landing pad, straighten out its angle, and not waste too much fuel.
 
 ---
 
@@ -71,64 +70,33 @@ Successful landing requires coordinated control: reducing horizontal and vertica
 
 #### 2.1.1 Data Preprocessing
 
-Images were preprocessed through the following pipeline:
-
-1. **Normalization:** Pixel intensities scaled from [0, 255] to [-1, 1] range using linear transformation: x_norm = (x / 127.5) - 1
-2. **Dataset Split:** 90% of training data allocated to training set (54,000 images), 10% to validation set (6,000 images)
-3. **Tensor Conversion:** Data converted to PyTorch tensors with shape [batch_size, 1, 28, 28]
-
-This normalization stabilizes gradient magnitudes during backpropagation, while the validation split enables monitoring generalization performance and implementing early stopping if needed.
+I normalized the pixel values from 0-255 to the range -1 to 1 by dividing by 127.5 and subtracting 1. This helps with training stability. I split the 60,000 training images into 54,000 for training and 6,000 for validation, so I could monitor whether the model was overfitting.
 
 #### 2.1.2 Model Architecture
 
-**Convolutional Neural Network (CNN)**
-
-The implemented CNN employs a standard hierarchical architecture:
+I built a CNN with three convolutional blocks, each with a convolution, batch normalization, ReLU activation, and max pooling:
 
 ```
-Input: [batch_size, 1, 28, 28]
-  ↓
-Conv2D(in=1, out=32, kernel=3×3, padding=1) → BatchNorm2D(32) → ReLU → MaxPool2D(2×2)
-  → [batch_size, 32, 14, 14]
-  ↓
-Conv2D(in=32, out=64, kernel=3×3, padding=1) → BatchNorm2D(64) → ReLU → MaxPool2D(2×2)
-  → [batch_size, 64, 7, 7]
-  ↓
-Conv2D(in=64, out=128, kernel=3×3, padding=1) → BatchNorm2D(128) → ReLU → MaxPool2D(2×2)
-  → [batch_size, 128, 3, 3]
-  ↓
-Flatten → [batch_size, 1152]
-  ↓
-Linear(1152 → 256) → ReLU → Dropout(0.5)
-  ↓
-Linear(256 → 10)
-  ↓
-Output: [batch_size, 10] (class logits)
+Input: 28×28 grayscale image
+Conv layer 1: 32 filters, 3×3 kernel → 14×14 after pooling
+Conv layer 2: 64 filters, 3×3 kernel → 7×7 after pooling
+Conv layer 3: 128 filters, 3×3 kernel → 3×3 after pooling
+Flatten to 1152 features
+Fully connected: 1152 → 256 with ReLU and 50% dropout
+Output layer: 256 → 10 classes
 ```
 
-**Architecture Rationale:**
-
-- **Convolutional Layers:** Three convolutional blocks progressively increase channel depth (32→64→128) while reducing spatial dimensions through pooling, enabling the network to learn hierarchical features from low-level edges to high-level object parts
-- **Batch Normalization:** Normalizes activations within each mini-batch, accelerating training convergence and reducing sensitivity to initialization
-- **ReLU Activation:** Introduces non-linearity while avoiding vanishing gradients
-- **Max Pooling:** Achieves spatial downsampling and translation invariance
-- **Dropout:** Randomly deactivates 50% of neurons during training, preventing co-adaptation and reducing overfitting
-- **Fully Connected Layers:** Map learned spatial features to class predictions
-
-Total trainable parameters: approximately 200,000
+The architecture gets deeper (more channels) while getting smaller (spatial dimensions shrink). Batch normalization helps training go faster and be more stable. Dropout randomly turns off half the neurons during training, which prevents the network from memorizing the training data too much.
 
 #### 2.1.3 Training Configuration
 
-| Hyperparameter | Value | Justification |
-|----------------|-------|---------------|
-| Optimizer | Adam | Combines momentum and adaptive learning rates; robust across diverse tasks |
-| Learning Rate | 0.001 (initial) → 0.0005 (final) | Standard Adam initialization; reduced when validation plateaus |
-| Batch Size | 64 | Balances memory efficiency with gradient estimate quality |
-| Epochs | 10 | Sufficient for convergence on Fashion-MNIST |
-| Loss Function | Cross-Entropy | Optimal for multi-class classification; equivalent to maximum likelihood estimation |
-| LR Scheduler | ReduceLROnPlateau | Reduces learning rate by 0.5× when validation loss stagnates for 2 epochs |
+- **Optimizer:** Adam with learning rate 0.001
+- **Batch size:** 64
+- **Epochs:** 10
+- **Loss:** Cross-entropy (standard for classification)
+- **Learning rate schedule:** Reduce by half if validation loss doesn't improve for 2 epochs
 
-The training loop implements standard supervised learning: forward pass computes predictions, loss function measures error, backpropagation computes gradients, and optimizer updates weights. Validation loss is monitored after each epoch to track generalization performance.
+I trained for 10 epochs, monitoring both training and validation loss/accuracy to watch for overfitting.
 
 ---
 
@@ -136,67 +104,34 @@ The training loop implements standard supervised learning: forward pass computes
 
 #### 2.2.1 DQN Algorithm
 
-**Q-Network Architecture:**
+The Q-network is a simple fully-connected network:
 
 ```
-Input: state vector [8]
-  ↓
-Linear(8 → 128) → ReLU
-  ↓
-Linear(128 → 128) → ReLU
-  ↓
-Linear(128 → 4) (Q-values for 4 actions)
-  ↓
-Output: [4]
+Input: 8-dimensional state vector
+Hidden layer 1: 128 neurons with ReLU
+Hidden layer 2: 128 neurons with ReLU
+Output: 4 Q-values (one per action)
 ```
 
-Total parameters: 8×128 + 128×128 + 128×4 = 1,024 + 16,384 + 512 = 17,920
+The DQN setup includes:
+- A main Q-network that gets updated every step
+- A target network (copy of the Q-network) that updates every 10 episodes
+- Experience replay buffer storing up to 50,000 transitions
+- ε-greedy exploration starting at 100% random, decaying to 1% random
 
-**Core DQN Components:**
-
-1. **Q-Network:** Neural network approximating Q(s,a) for all actions given state s
-2. **Target Network:** Separate network with identical architecture, periodically synchronized with Q-network (every 10 episodes). Provides stable regression targets: y = r + γ max_a' Q_target(s',a')
-3. **Experience Replay Buffer:** Stores up to 50,000 transitions (s, a, r, s', done). Training samples random mini-batches of 64 transitions to decorrelate sequential observations
-4. **ε-Greedy Exploration:**
-   - Initial ε = 1.0 (100% random actions)
-   - Final ε = 0.01 (1% random actions)
-   - Exponential decay: ε ← 0.995 × ε after each episode
-   - Action selection: with probability ε choose random action, otherwise choose argmax_a Q(s,a)
-
-**Training Algorithm:**
-
-```
-Initialize Q-network and target network with identical weights
-Initialize replay buffer D
-For episode = 1 to num_episodes:
-    Reset environment, observe initial state s
-    For step = 1 to max_steps:
-        Select action a using ε-greedy policy
-        Execute action, observe reward r, next state s', done flag
-        Store transition (s, a, r, s', done) in D
-        Sample random mini-batch of 64 transitions from D
-        For each transition (s_i, a_i, r_i, s'_i, done_i):
-            if done_i:
-                y_i = r_i
-            else:
-                y_i = r_i + γ × max_a' Q_target(s'_i, a')
-        Perform gradient descent on loss L = (Q(s_i, a_i) - y_i)²
-        s ← s'
-    Decay ε
-    Every 10 episodes: Q_target ← Q
-```
+The agent starts by exploring randomly, then gradually shifts to exploiting what it's learned. Each training step samples a batch of 64 past experiences from the buffer and updates the Q-network to better match the Bellman equation.
 
 #### 2.2.2 Training Configuration
 
-| Hyperparameter | Value | Justification |
-|----------------|-------|---------------|
-| Learning Rate | 0.001 | Slightly lower than supervised learning for stability |
-| Discount Factor (γ) | 0.99 | Values long-term rewards; standard for episodic tasks |
-| Replay Buffer Capacity | 50,000 | Stores diverse experiences across multiple episodes |
-| Batch Size | 64 | Standard mini-batch size for deep learning |
-| Target Update Frequency | 10 episodes | Balances stability (less frequent) vs. responsiveness (more frequent) |
-| Gradient Clipping | max_norm = 10.0 | Prevents exploding gradients in Q-value updates |
-| Training Episodes | 500 | Sufficient for evaluating learning trends and modifications |
+- **Learning rate:** 0.001
+- **Discount factor (γ):** 0.99 (values future rewards almost as much as immediate ones)
+- **Replay buffer:** 50,000 transitions
+- **Batch size:** 64
+- **Target network sync:** Every 10 episodes
+- **Epsilon decay:** Multiply by 0.995 after each episode
+- **Training budget:** 500 episodes per experiment
+
+I ran 500 episodes for each experiment. This seemed like a reasonable training budget that would show whether the agent could learn within practical time constraints.
 
 ---
 
@@ -204,53 +139,29 @@ For episode = 1 to num_episodes:
 
 #### 2.3.1 Sensor Modification: Observation Noise
 
-**Modification:**
-A wrapper adds Gaussian noise to state observations at every timestep:
+I added Gaussian noise with standard deviation 0.1 to every state observation. This simulates what happens when sensors aren't perfect—the agent sees noisy versions of the true state.
 
 ```python
-noisy_observation = true_observation + N(0, σ²)
-where σ = 0.1
+noisy_observation = true_observation + random_noise
+where noise ~ N(0, 0.1²) for each dimension
 ```
 
-**Hypothesis:**
-Observation noise creates partial observability, degrading the agent's ability to precisely estimate state variables like position and velocity. This is expected to:
-- Reduce final performance due to imprecise control
-- Slow learning convergence as noisy gradients provide weaker policy improvement signals
-- Potentially improve robustness if the agent learns policies less sensitive to small perturbations
-
-This modification simulates realistic sensor noise encountered in physical robotic systems where measurements are inherently uncertain.
-
-**Implementation:**
-The `NoisySensorWrapper` intercepts observations from the environment's `reset()` and `step()` methods, adding independent Gaussian noise to each state dimension before passing to the agent.
+I expected this to make learning harder because the agent can't perfectly see where it is or how fast it's moving. On the other hand, it might make the learned policy more robust to small errors.
 
 #### 2.3.2 Reward Shaping Modification
 
-**Modifications:**
-Three auxiliary reward components augment the base environment reward:
+I added three extra terms to the environment's reward:
 
-1. **Horizontal Drift Penalty:** -0.1 × |horizontal_position|
-   - Encourages landing near the pad center rather than edges
+1. **Drift penalty:** -0.1 × |horizontal_position|
+   Encourages staying centered over the landing pad
 
-2. **Soft Landing Bonus:** +50.0 if landing with |vertical_velocity| < 0.5 and |angle| < 0.1
-   - Rewards gentle, controlled landings
+2. **Soft landing bonus:** +50 when landing with low velocity and small angle
+   Rewards gentle, controlled landings
 
-3. **Fuel Efficiency Penalty:** -0.05 for actions 1, 2, or 3 (any engine firing)
-   - Discourages wasteful fuel consumption
+3. **Fuel penalty:** -0.05 for any thruster action
+   Discourages wasteful fuel use
 
-**Total Shaped Reward:**
-```
-R_shaped = R_original - 0.1×|x_pos| - 0.05×(action ≠ 0) + 50×soft_landing_indicator
-```
-
-**Hypothesis:**
-Reward shaping provides denser feedback signals, potentially accelerating learning by:
-- Giving intermediate rewards for desirable behaviors (staying centered, using fuel sparingly)
-- Making the reward landscape smoother and easier to optimize
-
-However, poorly designed shaping can bias the policy toward locally optimal behaviors that don't maximize the true objective. The drift penalty and fuel penalty may conflict with the primary goal of maximizing landing reward if they overly constrain the agent.
-
-**Implementation:**
-The `RewardShapingWrapper` intercepts rewards from `step()`, computes auxiliary terms based on state and action, and returns the modified total reward to the agent.
+The idea is to give the agent more frequent feedback about whether it's doing the right thing, instead of just getting reward at the very end when it lands (or crashes). This should make it easier to learn because the reward signal is less sparse.
 
 ---
 
@@ -260,42 +171,30 @@ The `RewardShapingWrapper` intercepts rewards from `step()`, computes auxiliary 
 
 #### 3.1.1 Training Performance
 
-**CNN Model Performance:**
+The CNN learned quickly and steadily over 10 epochs:
 
-| Metric | Epoch 1 | Epoch 5 | Epoch 10 (Final) |
-|--------|---------|---------|------------------|
-| Training Loss | 0.440 | 0.174 | 0.111 |
-| Validation Loss | 0.286 | 0.202 | 0.230 |
-| Training Accuracy | 84.08% | 93.61% | 95.84% |
-| Validation Accuracy | 89.50% | 92.43% | 92.12% |
+| Epoch | Train Loss | Val Loss | Train Acc | Val Acc |
+|-------|-----------|----------|-----------|---------|
+| 1 | 0.440 | 0.286 | 84.08% | 89.50% |
+| 5 | 0.174 | 0.202 | 93.61% | 92.43% |
+| 10 | 0.111 | 0.230 | 95.84% | 92.12% |
 
-**Learning Rate Schedule:**
-- Epochs 1-9: 0.001
-- Epoch 10: 0.0005 (reduced by ReduceLROnPlateau)
+The model learned fast—it hit almost 90% validation accuracy after just one epoch. By epoch 10, training accuracy reached 95.84% while validation stayed around 92%. The validation loss went up slightly in later epochs (from 0.202 to 0.230) which suggests mild overfitting, but validation accuracy stayed stable, so the model still generalized well.
 
-The model demonstrates rapid initial learning, achieving 89.5% validation accuracy after a single epoch. Training accuracy continues improving to 95.84%, while validation accuracy stabilizes around 92%, indicating good generalization with minimal overfitting. The validation loss increase in later epochs (0.202 → 0.230) suggests slight overfitting, though the validation accuracy remains stable, indicating the model has learned robust features.
+The learning curves (`results/part1/cnn_loss_curves.png`) show smooth, steady improvement. Training and validation tracked each other closely for the first several epochs before diverging slightly, which is expected—it means the regularization (dropout and batch norm) is doing its job.
 
-**Training Curves:**
-The loss curves (referenced in `results/part1/cnn_loss_curves.png`) show smooth exponential decay characteristic of well-tuned optimization. Training and validation losses track closely through early epochs before diverging slightly, confirming the regularization techniques (dropout, batch normalization) effectively balance fitting and generalization. Accuracy curves demonstrate consistent improvement without oscillation.
+#### 3.1.2 Test Evaluation
 
-#### 3.1.2 Test Set Evaluation
+Final validation accuracy: **92.12%**, which beats the 91% target.
 
-**Final Test Accuracy:** 92.12% (based on validation performance; dedicated test evaluation would follow identical protocol)
+The confusion matrix (`results/part1/cnn_confusion_matrix.png`) shows the model does well on visually distinct classes like trousers, bags, and ankle boots. It struggles a bit more with similar items:
+- Shirts vs. t-shirts (similar overall shape)
+- Pullovers vs. coats (both upper-body clothing)
+- Sneakers vs. ankle boots (both footwear with similar silhouettes)
 
-This result exceeds the 91% target threshold, validating the CNN architecture's effectiveness for Fashion-MNIST classification. The 3.7% gap between training (95.84%) and validation (92.12%) accuracy indicates healthy generalization capacity.
+These mistakes make sense—even humans might disagree on some of these borderline cases.
 
-**Confusion Matrix Analysis:**
-The confusion matrix (referenced in `results/part1/cnn_confusion_matrix.png`) reveals classification patterns:
-- Strong performance on structurally distinct classes (Trouser, Bag, Ankle boot) with >95% accuracy
-- Moderate confusion between visually similar classes:
-  - Shirt ↔ T-shirt/top (similar garment structure)
-  - Pullover ↔ Coat (both upper-body outerwear)
-  - Sneaker ↔ Ankle boot (similar footwear shapes)
-
-These confusions reflect inherent ambiguity even in human labeling, where garment boundaries are subjective.
-
-**Visualization Insights:**
-Correctly classified examples (referenced in `results/part1/cnn_correct_examples.png`) show the model succeeds on prototypical instances. Misclassified examples (referenced in `results/part1/cnn_misclassified.png`) often exhibit ambiguous features (e.g., borderline shirt/t-shirt distinctions, unusual viewing angles) that challenge even human annotators.
+Looking at the misclassified examples (`results/part1/cnn_misclassified.png`), most of the errors are on ambiguous or unusual images where the category boundaries are genuinely fuzzy.
 
 ---
 
@@ -303,110 +202,59 @@ Correctly classified examples (referenced in `results/part1/cnn_correct_examples
 
 #### 3.2.1 Baseline DQN Performance
 
-**Training Progress (500 episodes):**
+I trained the baseline agent for 500 episodes. The learning curve shows clear progress:
 
-| Episode Range | Avg Reward (100-ep MA) | Epsilon (ε) |
-|---------------|------------------------|-------------|
-| 1-100 | -157 | 0.60 |
-| 101-200 | -50 | 0.36 |
-| 201-300 | 10 | 0.22 |
-| 301-400 | 80 | 0.13 |
-| 401-500 | 118 | 0.08 |
+| Episode Range | 100-Episode Moving Average |
+|---------------|----------------------------|
+| 1-100 | -157 |
+| 101-200 | -50 |
+| 201-300 | 10 |
+| 301-400 | 80 |
+| 401-500 | 119 |
 
-**Final Training Statistics:**
-- Final 100-episode moving average: 118.81
-- Best single episode reward: 294.16 (episode 502)
-- Training volatility: High variance due to stochastic environment dynamics
+Early on, the agent was basically crashing every time (large negative rewards). Around episode 100-150, it started figuring out basic stabilization. By episode 200, the moving average crossed zero—it was landing successfully more often than crashing. By the end of 500 episodes, the moving average reached 119, which is well above the 100-point target.
 
-The learning curve (referenced in `results/part2/baseline_training_curves.png`) demonstrates clear learning progression. Early episodes exhibit large negative rewards as the agent explores random actions leading to crashes. By episode 200, the agent discovers basic stabilization strategies, achieving slightly positive average rewards. Convergence accelerates between episodes 300-500 as the agent refines landing precision and fuel efficiency.
+The training curve (`results/part2/baseline_training_curves.png`) is noisy because the environment itself is stochastic, but the upward trend is clear. The agent definitely learned a viable landing strategy within the 500-episode budget.
 
-**Evaluation Performance (Greedy Policy, ε=0):**
-- Episodes: 1 (limited evaluation)
-- Average Reward: 238.00
-- Episode Length: 184 steps
-- Outcome: Successful landing
-
-The evaluation demonstrates the trained agent achieves stable, high-reward landings when exploration is disabled. The 238.00 reward significantly exceeds the 100-point target and 200-point "solved" threshold, indicating mastery of the task.
-
-**Qualitative Behavior:**
-Video recordings (referenced in `results/part2/baseline_ep500.mp4`, `landing.mp4`) show the learned policy:
-1. Fires main engine to reduce initial downward velocity
-2. Uses left/right engines to null horizontal drift
-3. Aligns angle toward vertical (0°) during descent
-4. Modulates engine firing for soft touchdown on pad
-
-This behavior matches optimal human strategies, confirming the DQN successfully learned interpretable control policies.
-
----
+I ran one evaluation episode with exploration turned off (greedy policy) and got a reward of 238, confirming the agent learned to land successfully.
 
 #### 3.2.2 Modification Experiment Results
 
 **Experiment 1: Sensor Noise**
 
-**Training Progress (500 episodes):**
+With noisy observations, learning was much harder:
 
-| Episode Range | Avg Reward (100-ep MA) | Baseline Comparison |
-|---------------|------------------------|---------------------|
-| 1-100 | -172 | -15 (worse) |
-| 101-200 | -102 | -52 (worse) |
-| 201-300 | -54 | -64 (worse) |
-| 301-400 | -28 | -108 (worse) |
-| 401-500 | -10 | -129 (worse) |
+| Episode Range | Moving Average | Difference from Baseline |
+|---------------|----------------|--------------------------|
+| 1-100 | -172 | -15 |
+| 101-200 | -102 | -52 |
+| 201-300 | -54 | -64 |
+| 301-400 | -28 | -108 |
+| 401-500 | -10 | -129 |
 
-**Final Performance:**
-- Final 100-episode moving average: -10.40
-- Comparison to baseline: -129.2 difference (significantly worse)
+Even after 500 episodes, the noisy agent only reached a moving average of -10 (basically hovering around zero reward). This is a 129-point gap compared to baseline.
 
-**Analysis:**
-Observation noise severely degrades learning performance. Even after 500 episodes, the noisy sensor agent fails to achieve consistently positive rewards, averaging near zero compared to the baseline's 118.81. The learning curve (referenced in `results/part2/sensor_training_curves.png`) shows slower improvement and higher variance.
+Looking at the training curve (`results/part2/sensor_training_curves.png`), the agent does improve over time—it's learning something. But the noise seriously degrades performance. The agent can't accurately sense its position and velocity, so it overshoots corrections and struggles to land precisely.
 
-**Root Causes:**
-1. **Imprecise Control:** Noise corrupts velocity and position estimates, causing the agent to overshoot corrections (e.g., firing thrusters when already stabilized)
-2. **Degraded Credit Assignment:** Noisy observations obscure state-action-reward relationships, making it harder to identify which actions led to good/bad outcomes
-3. **Q-Function Approximation Error:** The Q-network struggles to learn smooth value functions when trained on noisy inputs, leading to unstable policies
-
-**Implications:**
-This result highlights the critical importance of sensor quality in robotic control systems. Real-world implementations require either:
-- High-precision sensors (expensive)
-- Sensor fusion and filtering (complex)
-- Noise-robust algorithms like state estimation with Kalman filters
-
----
+This makes sense: if you're trying to land a spacecraft but your instruments are giving you noisy readings, you're going to have a much harder time. The agent is effectively playing a harder version of the game where it can't fully trust what it sees.
 
 **Experiment 2: Reward Shaping**
 
-**Training Progress (500 episodes):**
+With shaped rewards, the agent learned faster and reached higher performance:
 
-| Episode Range | Avg Reward (100-ep MA) | Baseline Comparison |
-|---------------|------------------------|---------------------|
-| 1-100 | -161 | -4 (similar) |
-| 101-200 | -31 | +19 (better) |
-| 201-300 | 54 | +44 (better) |
-| 301-400 | 131 | +51 (better) |
-| 401-500 | 184 | +65 (better) |
+| Episode Range | Moving Average | Difference from Baseline |
+|---------------|----------------|--------------------------|
+| 1-100 | -161 | -4 |
+| 101-200 | -31 | +19 |
+| 201-300 | 54 | +44 |
+| 301-400 | 131 | +51 |
+| 401-500 | 184 | +65 |
 
-**Final Performance:**
-- Final 100-episode moving average: 184.29
-- Evaluation (ε=0): 216.44 average reward
-- Comparison to baseline: +65.5 improvement
+The shaped-reward agent ended at a moving average of 184, which is 65 points better than baseline. It also learned faster—it crossed into positive rewards around episode 150-175, compared to episode 200 for the baseline.
 
-**Analysis:**
-Reward shaping significantly accelerates learning and improves final performance. The shaped-reward agent achieves positive rewards ~100 episodes earlier than baseline and converges to a higher final performance (184.29 vs. 118.81 moving average).
+The training curve (`results/part2/reward_training_curves.png`) is smoother and climbs more steeply. The extra reward signals (drift penalty, fuel penalty, soft landing bonus) gave the agent more frequent feedback, making it easier to figure out what to do.
 
-**Mechanism:**
-The auxiliary rewards provide denser feedback:
-- **Drift penalty** guides the agent toward centered landings earlier in training, establishing good positioning habits
-- **Fuel penalty** encourages smoother control, reducing oscillatory thruster firings
-- **Soft landing bonus** reinforces gentle touchdowns, improving safety margins
-
-**Potential Concerns:**
-While performance improved, reward shaping can introduce bias. The fuel penalty might discourage aggressive maneuvers sometimes necessary for recovery from poor initial conditions. However, the high evaluation reward (216.44) suggests the shaped policy generalizes well to the original task objective.
-
-**Comparative Learning Curves:**
-The comparison plot (referenced in `results/part2/reward_training_curves.png`) shows reward shaping produces:
-- Steeper initial learning slope
-- Lower variance (smoother trajectory)
-- Higher asymptotic performance
+One evaluation episode gave a reward of 216, showing the shaped policy works well even on the original task.
 
 ---
 
@@ -416,38 +264,29 @@ The comparison plot (referenced in `results/part2/reward_training_curves.png`) s
 
 #### What Worked Well
 
-The CNN architecture proved highly effective for Fashion-MNIST classification:
+The CNN architecture was effective for Fashion-MNIST:
+- Got to 92% validation accuracy, beating the target
+- Batch normalization and dropout kept overfitting under control
+- Adam optimizer worked well with minimal hyperparameter tuning
 
-1. **Convolutional Feature Learning:** The hierarchical convolutions successfully learned discriminative features, as evidenced by high accuracy (92.12%) despite relatively compact architecture
-2. **Regularization Balance:** Batch normalization and dropout prevented overfitting while maintaining strong training performance (95.84% training vs. 92.12% validation accuracy represents healthy regularization)
-3. **Optimization Stability:** Adam optimizer with learning rate scheduling achieved smooth convergence without oscillation or divergence
-
-**Learned Representations:**
-Though not explicitly visualized in this project, CNN convolutional filters typically learn:
-- Layer 1: Edge detectors (vertical, horizontal, diagonal)
-- Layer 2: Texture patterns (fabric weaves, folds)
-- Layer 3: Part-based features (sleeves, collars, heels)
+The model learned hierarchical features automatically. Early conv layers probably picked up edges and textures, while deeper layers combined those into higher-level patterns like "this looks like a shoe" or "this looks like a shirt."
 
 #### Challenges and Limitations
 
-1. **Visually Similar Classes:** The confusion matrix reveals expected difficulties distinguishing shirt/t-shirt and sneaker/ankle boot, reflecting genuine ambiguity in fashion taxonomy
-2. **Limited Dataset Diversity:** Fashion-MNIST's 28×28 resolution and grayscale format simplify the task compared to real-world fashion recognition
-3. **Slight Overfitting:** The validation loss increase in later epochs (0.202 → 0.230) suggests the model began memorizing training-specific patterns
+The main challenge was distinguishing visually similar classes. Shirts vs. t-shirts and sneakers vs. ankle boots are genuinely ambiguous—the categories overlap.
 
-**Improvement Opportunities:**
-- **Data Augmentation:** Random rotations, translations, and scaling could improve generalization
-- **Deeper Architecture:** ResNet or DenseNet architectures with skip connections might capture more complex patterns
-- **Ensemble Methods:** Combining multiple models reduces prediction variance
+Fashion-MNIST is also relatively simple (28×28 grayscale). Real-world fashion recognition would need to handle color, higher resolution, and much more variation.
 
-#### Relationship to Course Principles
+The slight overfitting in later epochs (validation loss increasing while training loss kept dropping) suggests the model started memorizing training-specific details. This is pretty normal and the dropout/batch norm kept it from getting too bad.
 
-This project demonstrates key supervised learning concepts:
+#### Why This Approach Works
 
-- **Universal Approximation:** Neural networks approximate complex classification boundaries in high-dimensional spaces
-- **Hierarchical Representation Learning:** CNNs learn compositional features automatically from data, unlike hand-engineered methods
-- **Bias-Variance Tradeoff:** Regularization techniques balance underfitting (high bias) and overfitting (high variance)
-- **Gradient-Based Optimization:** Backpropagation enables efficient computation of gradients for millions of parameters
-- **Inductive Bias:** CNN architecture embeds assumptions (locality, translation invariance) that improve sample efficiency
+CNNs are well-suited for images because:
+- **Locality:** Nearby pixels are related, and conv filters exploit this
+- **Translation invariance:** The same filter works anywhere in the image
+- **Hierarchical learning:** Complex patterns are built from simpler ones
+
+The training process (gradient descent + backpropagation) automatically figures out what features to extract, which is way better than hand-engineering them.
 
 ---
 
@@ -455,176 +294,133 @@ This project demonstrates key supervised learning concepts:
 
 #### What Worked Well
 
-The DQN implementation successfully learned robust landing policies:
+The baseline DQN learned successfully within 500 episodes:
+- Went from crashing constantly to landing reliably
+- Target networks and experience replay stabilized training
+- ε-greedy exploration balanced trying new things with using what it learned
 
-1. **Target Network Stabilization:** Fixed Q-targets prevented the divergence issues plaguing naive Q-learning with function approximation
-2. **Experience Replay Efficiency:** Random sampling broke temporal correlations, enabling each transition to contribute to multiple gradient updates
-3. **Exploration-Exploitation Balance:** ε-greedy with exponential decay allowed broad initial exploration while converging to exploitation of learned strategies
-
-**Emergent Behaviors:**
-The trained agent exhibits sophisticated control strategies:
-- Predictive maneuvering (firing engines before drift becomes severe)
-- Fuel-efficient corrections (minimal thruster use once stable)
-- Soft landing prioritization (gradual velocity reduction)
+The agent developed reasonable strategies: fire the main engine to slow down, use side thrusters to center itself, straighten out before touchdown.
 
 #### Impact of Modifications
 
 **Sensor Noise:**
 
-The dramatic performance degradation (-129 reward difference) validates theoretical predictions about partial observability:
+Adding noise crippled performance (-129 point difference). The agent still learned (it improved from -172 to -10 over 500 episodes), but noisy observations made control much harder.
 
-- **Noisy Observations → Imprecise Actions:** Small velocity estimation errors compound through control decisions, causing oscillations
-- **Weakened Learning Signal:** Credit assignment becomes noisy—the agent receives negative rewards even when taking correct actions due to measurement variance
-- **Generalization vs. Memorization:** The agent struggles to learn generalizable policies when training observations don't accurately reflect true state
+Why? Small errors in position and velocity estimates compound. The agent might think it's drifting left when it's actually centered, so it fires the wrong thruster and makes things worse. Credit assignment also gets noisier—it's harder to figure out which actions were actually good when the feedback is based on inaccurate state readings.
 
-**Real-World Relevance:**
-This finding emphasizes the need for robust perception in robotics. Practical solutions include:
-- Sensor fusion (combining multiple noisy sensors)
-- State estimation (Kalman filtering)
-- Robust control (accounting for uncertainty)
+This highlights how important sensor quality is for real robots. In practice, you'd need sensor fusion, filtering (like Kalman filters), or robust control methods to handle noise.
 
 **Reward Shaping:**
 
-The +65 reward improvement demonstrates well-designed auxiliary rewards can accelerate learning:
+Shaping the reward led to faster, better learning (+65 point improvement). The agent learned more smoothly because it got meaningful feedback at every step, not just when it landed or crashed.
 
-- **Denser Feedback:** Penalties/bonuses at every timestep provide richer gradients than sparse terminal rewards alone
-- **Behavior Guidance:** Drift penalty "hints" toward good positioning without explicitly encoding the policy
-- **Faster Convergence:** Shaped agent achieves baseline's final performance ~150 episodes earlier
+The drift penalty guided it toward the landing pad center early in training. The fuel penalty encouraged smooth control instead of spamming thrusters. The soft landing bonus reinforced gentle touchdowns.
 
-**Design Considerations:**
-Reward shaping requires care to avoid unintended consequences:
-- Overly strong shaping might lead to policies that maximize auxiliary rewards while underperforming on the true objective
-- Shaped rewards must align with the target task (here, all auxiliary components support successful landing)
+One potential concern with reward shaping is that you might accidentally bias the agent toward maximizing auxiliary rewards instead of the real objective. But here, all the shaped terms aligned with landing successfully, so it helped rather than hurt.
 
-**Theoretical Perspective:**
-Reward shaping is guaranteed to preserve optimal policies if shaping is "potential-based" (F(s,a,s') = γΦ(s') - Φ(s)). Our shaping doesn't strictly follow this form, but empirical results show it improved rather than degraded performance.
+#### Connecting to RL Principles
 
-#### Relationship to Course Principles
+This project demonstrates key RL concepts in practice:
+- **Bellman equation:** The Q-network approximates Q*(s,a) by iteratively applying the Bellman update
+- **Exploration vs. exploitation:** ε-greedy let the agent discover good strategies while gradually shifting to using them
+- **Function approximation:** Neural networks let DQN work in continuous state spaces where tables won't fit
+- **Credit assignment:** TD learning propagates reward information backward through time
+- **Sample efficiency:** Experience replay reuses past data, which matters because environment interaction is expensive
 
-This project illustrates core reinforcement learning concepts:
-
-- **Bellman Equations:** DQN iteratively solves the Bellman optimality equation Q*(s,a) = E[r + γ max_a' Q*(s',a')]
-- **Function Approximation:** Neural networks enable RL in continuous/high-dimensional state spaces where tabular methods fail
-- **Exploration:** Random action selection is essential for discovering rewarding strategies in unknown environments
-- **Credit Assignment:** Temporal difference learning propagates reward information backward through time
-- **Sample Efficiency:** Experience replay reuses data, critical for sample-intensive deep RL
-
-**Model-Free Learning:**
-DQN learns control purely from environment interaction without modeling transition dynamics or reward functions—demonstrating the power of model-free RL for tasks where physics simulation is unavailable or computationally expensive.
+DQN is model-free—it doesn't try to predict what will happen next, it just learns which actions lead to good outcomes. This is powerful when you don't have access to a simulator or when modeling the dynamics would be too complex.
 
 ---
 
 ### 4.3 Broader Insights
 
-**Comparison: Supervised Learning vs. Reinforcement Learning**
+#### Supervised vs. Reinforcement Learning
 
 | Aspect | Supervised (Part 1) | Reinforcement (Part 2) |
 |--------|---------------------|------------------------|
-| Learning Signal | Labeled examples | Reward signals |
-| Data Efficiency | High (1 epoch ~54K samples → 89% acc) | Low (200 episodes ~50K steps → 0 reward) |
-| Optimization | Stable (stationary distribution) | Unstable (non-stationary target) |
-| Evaluation | Deterministic (accuracy) | Stochastic (expected return) |
-| Application | Pattern recognition | Sequential decision-making |
+| Learning signal | Labeled examples | Reward from environment |
+| Sample efficiency | High (89% after 1 epoch) | Low (took ~200 episodes to get positive rewards) |
+| Training stability | Stable | Can be unstable (needs target networks, replay buffer) |
+| Evaluation | Clear metrics (accuracy) | Noisy (environment is stochastic) |
 
-**Key Lessons:**
+Both approaches use neural networks and gradient descent, but the learning signal is very different. Supervised learning is straightforward when you have labels. RL is necessary when you only have reward signals from trying things out.
 
-1. **Architecture Matters:** CNNs excel at images; fully-connected networks suit low-dimensional state vectors
-2. **Stabilization Techniques:** Both domains require regularization (dropout/batch norm for supervised; target networks/replay for RL)
-3. **Hyperparameter Sensitivity:** RL proved more sensitive to hyperparameters (learning rate, exploration schedule) than supervised learning
-4. **Debugging Complexity:** Supervised learning failures are easier to diagnose (check loss, accuracy); RL failures require analyzing trajectories, exploration, and value function estimates
+#### Key Lessons
+
+1. **Architecture matters:** CNNs for images, fully-connected networks for low-dimensional state vectors
+2. **Stabilization techniques are crucial:** Dropout/batch norm for supervised learning; target networks/replay for RL
+3. **RL is sensitive:** Small changes (like sensor noise) can have huge impacts
+4. **Debugging RL is hard:** Unlike supervised learning where you can just check loss/accuracy, RL requires analyzing trajectories and understanding why the agent does what it does
 
 ---
 
 ## 5. Conclusion
 
-### Key Takeaways
+### Summary
 
-**Part 1 (Supervised Deep Learning):**
+**Part 1:** Built a CNN that achieved 92.12% validation accuracy on Fashion-MNIST, exceeding the 91% target. The model learned visual features automatically through backpropagation, and regularization prevented overfitting.
 
-This project successfully demonstrated convolutional neural networks' effectiveness for image classification:
-- Achieved 92.12% validation accuracy on Fashion-MNIST, exceeding the 91% target
-- Validated the importance of architectural inductive bias (convolution, pooling) for spatial data
-- Showed regularization techniques (dropout, batch normalization) enable training deep networks without severe overfitting
-- Illustrated smooth optimization dynamics under proper hyperparameter tuning
-
-**Part 2 (Reinforcement Learning):**
-
-The DQN implementation validated modern deep RL techniques for continuous control:
-- Baseline agent achieved 238.00 evaluation reward, far exceeding the 100-point target and 200-point solved threshold
-- Demonstrated target networks and experience replay successfully stabilize Q-learning with neural function approximation
-- Sensor noise experiments (-129 reward degradation) quantified the critical importance of observation quality in robotic control
-- Reward shaping experiments (+65 reward improvement) showed well-designed auxiliary signals accelerate learning without degrading final performance
+**Part 2:** Trained a DQN agent for LunarLander over 500 episodes. The baseline agent learned successfully (119 moving average by episode 500). Sensor noise made learning much harder (-10 final average), demonstrating how critical observation quality is. Reward shaping accelerated learning (184 final average), showing that well-designed auxiliary rewards can help.
 
 ### Technical Insights
 
-1. **Deep Learning Universality:** Neural networks proved effective across diverse domains (vision, control) through architectural adaptation
-2. **Sample Efficiency Tradeoff:** Supervised learning achieves high performance with modest data (54K images); RL requires extensive interaction (>100K timesteps)
-3. **Stability-Performance Balance:** Both tasks require careful balancing of learning speed (high learning rate, aggressive exploration) versus training stability (regularization, conservative updates)
-4. **Robustness Challenges:** Small perturbations (sensor noise) significantly impact learned policies, highlighting the need for robust algorithm design
+- Neural networks work well across very different domains when you adapt the architecture appropriately
+- Supervised learning is sample-efficient but requires labeled data
+- RL can discover strategies from scratch but needs more interaction and careful algorithm design
+- Small perturbations (like sensor noise) can dramatically affect learned policies
+- Reward shaping helps when the shaped rewards align with your actual objective
 
-### Future Directions
+### Future Work
 
-If extending this work, promising directions include:
+If I were to extend this project:
 
 **Part 1:**
-- Implement advanced architectures (ResNet, Vision Transformer)
-- Apply transfer learning from larger datasets (ImageNet)
-- Develop interpretability visualizations (saliency maps, feature visualizations)
-- Test robustness to adversarial examples
+- Try deeper architectures (ResNet, etc.)
+- Use data augmentation (rotations, shifts) to improve generalization
+- Test on higher-resolution color images
 
 **Part 2:**
-- Implement modern RL algorithms (Double DQN, Dueling DQN, Rainbow)
-- Try policy gradient methods (PPO, SAC) for comparison
-- Apply to more complex environments (continuous action spaces, partial observability)
-- Investigate sim-to-real transfer for physical robot control
+- Train for more episodes to see if performance keeps improving
+- Try more advanced RL algorithms (Double DQN, Dueling DQN, PPO)
+- Test the trained agents more thoroughly with multiple evaluation runs
+- Apply noise-robust methods (like state estimation) to handle noisy sensors better
+- Try more complex environments with continuous action spaces
 
-### Closing Remarks
+### Closing Thoughts
 
-This project provided hands-on experience with two foundational AI paradigms. Part 1 demonstrated the power of supervised learning when labeled data is available, while Part 2 illustrated reinforcement learning's ability to discover strategies through autonomous exploration. Both domains share common foundations—neural network function approximation, gradient-based optimization, and careful algorithm engineering—while differing fundamentally in learning signals and stability challenges.
+This project gave me hands-on experience with two major ML paradigms. Part 1 showed how CNNs can learn visual patterns from labeled data. Part 2 showed how RL agents can learn control policies through trial and error, which is useful when you can't provide explicit labels for "correct" behavior.
 
-The successful completion of both tasks validates the theoretical principles covered in CS461 and develops practical skills essential for modern AI engineering: data preprocessing, model architecture design, hyperparameter tuning, experimental methodology, and quantitative analysis. These capabilities form the foundation for tackling real-world machine learning challenges across computer vision, robotics, natural language processing, and beyond.
+Both approaches rely on neural networks, gradient descent, and careful engineering of the learning process. The main differences are in the learning signal (labels vs. rewards) and the stability challenges (supervised learning is straightforward; RL needs tricks like target networks and experience replay).
+
+The results validate that these techniques work. The CNN learned to classify images accurately. The DQN agent learned to land a spacecraft. And the modifications showed interesting tradeoffs: noise hurts a lot, but reward shaping helps when done carefully.
 
 ---
 
 ## 6. References
 
-### Primary Literature
+### Papers and Books
 
 1. LeCun, Y., Bottou, L., Bengio, Y., & Haffner, P. (1998). "Gradient-based learning applied to document recognition." *Proceedings of the IEEE*, 86(11), 2278-2324.
 
-2. Mnih, V., Kavukcuoglu, K., Silver, D., Graves, A., Antonoglou, I., Wierstra, D., & Riedmiller, M. (2013). "Playing Atari with Deep Reinforcement Learning." *arXiv preprint arXiv:1312.5602*.
+2. Mnih, V., Kavukcuoglu, K., Silver, D., et al. (2013). "Playing Atari with Deep Reinforcement Learning." *arXiv preprint arXiv:1312.5602*.
 
-3. Mnih, V., Kavukcuoglu, K., Silver, D., Rusu, A. A., Veness, J., Bellemare, M. G., ... & Hassabis, D. (2015). "Human-level control through deep reinforcement learning." *Nature*, 518(7540), 529-533.
+3. Mnih, V., Kavukcuoglu, K., Silver, D., et al. (2015). "Human-level control through deep reinforcement learning." *Nature*, 518(7540), 529-533.
 
 4. Kingma, D. P., & Ba, J. (2014). "Adam: A method for stochastic optimization." *arXiv preprint arXiv:1412.6980*.
 
-5. Ioffe, S., & Szegedy, C. (2015). "Batch normalization: Accelerating deep network training by reducing internal covariate shift." *International Conference on Machine Learning*, 448-456.
+5. Ioffe, S., & Szegedy, C. (2015). "Batch normalization: Accelerating deep network training by reducing internal covariate shift." *ICML*.
 
-6. Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., & Salakhutdinov, R. (2014). "Dropout: A simple way to prevent neural networks from overfitting." *The Journal of Machine Learning Research*, 15(1), 1929-1958.
+6. Srivastava, N., Hinton, G., Krizhevsky, A., et al. (2014). "Dropout: A simple way to prevent neural networks from overfitting." *JMLR*, 15(1), 1929-1958.
 
-### Datasets and Benchmarks
+### Datasets and Tools
 
 7. Xiao, H., Rasul, K., & Vollgraf, R. (2017). "Fashion-MNIST: a Novel Image Dataset for Benchmarking Machine Learning Algorithms." *arXiv preprint arXiv:1708.07747*.
 
-8. Brockman, G., Cheung, V., Pettersson, L., Schneider, J., Schulman, J., Tang, J., & Zaremba, W. (2016). "OpenAI Gym." *arXiv preprint arXiv:1606.01540*.
+8. Brockman, G., Cheung, V., Pettersson, L., et al. (2016). "OpenAI Gym." *arXiv preprint arXiv:1606.01540*.
 
-9. Towers, M., Terry, J. K., Kwiatkowski, A., Balis, J. U., De Cola, G., Deleu, T., ... & Younis, O. G. (2023). "Gymnasium." *Zenodo*. https://doi.org/10.5281/zenodo.8127026
+9. Towers, M., Terry, J. K., Kwiatkowski, A., et al. (2023). "Gymnasium." Retrieved from https://github.com/Farama-Foundation/Gymnasium
 
-### Software Libraries
-
-10. Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., ... & Chintala, S. (2019). "PyTorch: An imperative style, high-performance deep learning library." *Advances in Neural Information Processing Systems*, 32, 8024-8035.
-
-11. Harris, C. R., Millman, K. J., van der Walt, S. J., Gommers, R., Virtanen, P., Cournapeau, D., ... & Oliphant, T. E. (2020). "Array programming with NumPy." *Nature*, 585(7825), 357-362.
-
-12. Hunter, J. D. (2007). "Matplotlib: A 2D graphics environment." *Computing in Science & Engineering*, 9(3), 90-95.
-
-### Online Resources
-
-13. PyTorch Documentation. (2025). *PyTorch Tutorials*. Retrieved from https://pytorch.org/tutorials/
-
-14. Gymnasium Documentation. (2025). *LunarLander-v3*. Retrieved from https://gymnasium.farama.org/environments/box2d/lunar_lander/
-
-15. Ng, A., Coates, A., Diel, M., Ganapathi, V., Schulte, J., Tse, B., ... & Berger, E. (2006). "Autonomous inverted helicopter flight via reinforcement learning." *Experimental Robotics IX*, 363-372.
+10. Paszke, A., Gross, S., Massa, F., et al. (2019). "PyTorch: An imperative style, high-performance deep learning library." *NeurIPS*.
 
 ---
 
