@@ -1,0 +1,14 @@
+{
+    "num_episodes": 1,
+    "avg_reward": 216.44194946558144,
+    "std_reward": 0.0,
+    "min_reward": 216.44194946558144,
+    "max_reward": 216.44194946558144,
+    "success_rate": 100.0,
+    "episode_rewards": [
+        216.44194946558144
+    ],
+    "episode_lengths": [
+        319
+    ]
+}

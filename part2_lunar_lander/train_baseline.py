@@ -17,9 +17,10 @@ from dqn_agent import DQNAgent
 
 class LunarLanderTrainer:
     """Trainer for Lunar Lander DQN agent."""
-
+    # TEMP FOR TESTING 
     def __init__(self, num_episodes=2000, max_steps_per_episode=1000,
                  print_every=100, save_every=250, device=None):
+    
         """
         Initialize trainer.
 
@@ -152,6 +153,7 @@ class LunarLanderTrainer:
             if (episode + 1) % self.save_every == 0:
                 self.save_model(f'episode_{episode + 1}')
 
+
         print("\n" + "="*60)
         print("Training Complete!")
         print(f"Best Moving Average Reward: {best_avg_reward:.2f}")
@@ -159,7 +161,8 @@ class LunarLanderTrainer:
 
         # Close environment
         self.env.close()
-
+    
+    
     def save_model(self, name):
         """Save model and training stats."""
         os.makedirs('../models/part2', exist_ok=True)
